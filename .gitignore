@@ -1,0 +1,25 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Python / Backend (future phases)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Private local dev storage (never commit student docs)
+.private_storage/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log

@@ -34,6 +34,16 @@ from app.core.db_types import (
 
 ACADEMIC_RECORD_TYPES = ("secondary", "undergraduate", "postgraduate", "diploma", "other")
 STUDENT_EXAM_STATUSES = ("not_started", "planned", "taken", "expired")
+ENGLISH_EXAM_SUMMARY_STATUSES = ("not_started", "preparing", "booked", "taken", "exempt_unsure")
+APPLICATION_PROGRESS_STAGES = (
+    "exploring",
+    "shortlisting",
+    "preparing_exams",
+    "preparing_documents",
+    "applying",
+    "awaiting_decisions",
+    "admitted_visa_prep",
+)
 
 
 class StudentProfile(TimestampMixin, Base):
@@ -44,6 +54,23 @@ class StudentProfile(TimestampMixin, Base):
         CheckConstraint(
             "approx_budget_amount IS NULL OR approx_budget_amount >= 0",
             name="budget_non_neg",
+        ),
+        CheckConstraint(
+            "approx_budget_max_amount IS NULL OR approx_budget_max_amount >= 0",
+            name="budget_max_non_neg",
+        ),
+        CheckConstraint(
+            "approx_budget_amount IS NULL OR approx_budget_max_amount IS NULL "
+            "OR approx_budget_max_amount >= approx_budget_amount",
+            name="budget_range_valid",
+        ),
+        CheckConstraint(
+            f"english_exam_status IN {sql_in(ENGLISH_EXAM_SUMMARY_STATUSES)}",
+            name="english_exam_status",
+        ),
+        CheckConstraint(
+            f"application_progress_stage IN {sql_in(APPLICATION_PROGRESS_STAGES)}",
+            name="application_progress_stage",
         ),
         CheckConstraint(
             "target_intake_year IS NULL OR target_intake_year BETWEEN 2024 AND 2100",
@@ -57,6 +84,8 @@ class StudentProfile(TimestampMixin, Base):
         primary_key=True,
     )
     display_name: Mapped[str | None] = mapped_column(String(120))
+    phone_number: Mapped[str | None] = mapped_column(String(32))
+    current_education_level: Mapped[str | None] = mapped_column(String(64))
     preferred_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="INR")
     home_country_code: Mapped[str | None] = mapped_column(
         String(2),
@@ -67,7 +96,18 @@ class StudentProfile(TimestampMixin, Base):
     target_intake_term: Mapped[str | None] = mapped_column(String(24))
     target_intake_year: Mapped[int | None] = mapped_column(Integer)
     approx_budget_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    approx_budget_max_amount: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     approx_budget_currency: Mapped[str | None] = mapped_column(String(3))
+    english_exam_status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="not_started",
+    )
+    application_progress_stage: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="exploring",
+    )
     privacy_settings: Mapped[dict[str, Any]] = mapped_column(
         JSONType,
         nullable=False,

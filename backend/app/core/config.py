@@ -23,6 +23,18 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     log_level: str = "INFO"
 
+    # Auth / session settings (cookie auth + CSRF)
+    session_cookie_name: str = "gp_session"
+    session_ttl_hours: int = 24 * 7  # 7 days
+    verify_token_ttl_hours: int = 24
+    reset_token_ttl_minutes: int = 60
+    rate_limit_enabled: bool = True
+    frontend_base_url: str = "http://localhost:5173"
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.app_env in {"staging", "production"}
+
     @field_validator("log_level")
     @classmethod
     def normalize_log_level(cls, value: str) -> str:

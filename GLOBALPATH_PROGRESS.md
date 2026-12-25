@@ -7,11 +7,11 @@
 
 ## 1. Current Project Status
 
-- **Current phase:** **User Phase 06 — Database Design and Implementation** (`IN REVIEW`) — *(Master Plan Phase 4 DB schema/migrations foundation; Master Plan Phase 6 Public Website remains `NOT STARTED`)*
-- **Current task:** User installs/starts local PostgreSQL 16 (or Docker) to run `alembic upgrade head` + `python -m app.db.seed` live against PostgreSQL (`ENV-001`); awaiting sign-off before Phase 7
-- **Overall progress:** **0 / 18 phases completed (0%)** *(Phases 1–5 + User Phase 06 DB layer are `IN REVIEW` pending explicit user sign-off and live PostgreSQL run; counted strictly when `COMPLETED`)*
+- **Current phase:** **User Phase 07 — Authentication and Student Profile Module** (`IN REVIEW`) — *(Master Plan Phase 7 Auth, Authorization, Privacy Controls & Student Profile)*
+- **Current task:** User installs/starts local PostgreSQL 16 (or Docker) to run migrations + seed + live auth/profile browser verification (`ENV-001`); awaiting sign-off before Phase 8
+- **Overall progress:** **0 / 18 phases completed (0%)** *(Master Plan Phases 1–5 & 7 + User Phase 06 DB layer are `IN REVIEW` pending explicit user sign-off, live PostgreSQL run, and manual browser check; counted strictly when `COMPLETED`)*
 - **Last updated date:** 25 Dec 2026
-- **Current development status:** `IN REVIEW` — 42 normalized PostgreSQL-targeted SQLAlchemy 2.x tables, Alembic migration `0001_initial_schema`, idempotent honest seed script, ERD & schema docs, and 12/12 passing backend tests. Live PostgreSQL/Docker is not installed locally yet (`ENV-001`).
+- **Current development status:** `IN REVIEW` — Full cookie+CSRF auth system, memory-hard `scrypt` hashing, email verification, password reset, rate limiting, RBAC, private-by-default student profile + academic records, 8 React auth/profile pages, `0002_profile_fields` migration, backend 17/17 & frontend 16/16 tests + production build all pass.
 
 ---
 
@@ -25,7 +25,7 @@
 | 4 | Repository Setup, Infrastructure & Dev Environment | `IN REVIEW` | 24 Dec 2026 | — | Frontend & backend pass; Postgres & CI pending | User Phase 05 initialized FastAPI/SQLAlchemy/Alembic/API client/ErrorBoundary/READMEs; live `/health` `200`, `/ready` `503` (no local Postgres) |
 | 5 | Design System, Tokens & Reusable Component Library | `IN REVIEW` | 24 Dec 2026 | — | Automated checks passed; manual browser check pending | Executed as User Phase 04; tokens, UI library, layouts, `/design-system`, 10/10 tests & build pass |
 | 6 | Public Website & Marketing Pages | `NOT STARTED` | — | — | Not audited | Depends on Phase 5 |
-| 7 | Authentication, Authorization, Privacy Controls & Student Profile | `NOT STARTED` | — | — | Not audited | Depends on Phases 4, 5 |
+| 7 | Authentication, Authorization, Privacy Controls & Student Profile | `IN REVIEW` | 25 Dec 2026 | — | Automated security & UI tests passed; live Postgres & browser check pending | Full auth/profile APIs, `0002_profile_fields`, 8 React pages, 17/17 BE + 16/16 FE tests pass |
 | 8 | Data Source Registry, Ingestion Pipeline & Admin Content Foundation | `NOT STARTED` | — | — | Not audited | Depends on Phases 3, 7 |
 | 9 | University & Course Discovery Module | `NOT STARTED` | — | — | Not audited | Depends on Phases 5, 8 |
 | 10 | Scholarship Discovery & Potential Matching Module | `NOT STARTED` | — | — | Not audited | Depends on Phases 7, 8 |
@@ -41,6 +41,37 @@
 ---
 
 ## 3. Current Development Session
+
+### Session 009 — 25 Dec 2026 (User Phase 07 — Authentication and Student Profile Module)
+
+- **Date:** 25 Dec 2026
+- **Phase:** User Phase 07 / Master Plan Phase 7 — Authentication, Authorization, Privacy Controls & Student Profile
+- **Objective:** Implement secure authentication (register, login, logout, salted password hashing, email verification, password reset, opaque `HttpOnly` cookie + CSRF sessions, rate limiting, RBAC), student profile & academic records APIs with private-by-default visibility controls, React UX pages, and security/isolation tests — without starting Phase 8.
+- **Work performed:**
+  - Added backend security core: `security.py` (salted memory-hard `scrypt`, SHA-256 token hashing, timing-safe comparisons), `rate_limit.py` (sliding-window limiter returning `429` + `Retry-After`), `email.py` (`DevOutboxEmailProvider` adapter — never logs raw tokens), and `permissions.py` (`require_auth`, `require_csrf`, `require_verified_email`, `require_role`).
+  - Added migration `0002_profile_fields.py` extending `student_profiles` with `phone_number`, `current_education_level`, `approx_budget_max_amount`, `english_exam_status`, and `application_progress_stage` + CHECK constraints (keeping `0001_initial_schema.py` immutable).
+  - Built `auth` module (`/api/v1/auth`: `/register`, `/login`, `/logout`, `/me`, `/verify-email`, `/resend-verification`, `/forgot-password`, `/reset-password`, `/admin-check`). Zero email enumeration on login/forgot-password; revokes all sessions on password reset.
+  - Built `profile` module (`/api/v1/profile`: `GET`/`PUT`, `/privacy`, `/countries`, `/academics` CRUD). Owner-scoped SQL filtering returns `404` on cross-user record IDs.
+  - Updated `frontend/src/services/apiClient.ts` with in-memory CSRF token attachment (never `localStorage`), created `authApi.ts`, `profileApi.ts`, `AuthContext.tsx`, `RequireAuth.tsx`, and `ProfileFormSections.tsx`.
+  - Created React pages: `RegisterPage` (`/sign-up`), `LoginPage` (`/sign-in`), `ForgotPasswordPage` (`/forgot-password`), `ResetPasswordPage` (`/reset-password`), `VerifyEmailPage` (`/verify-email`), `ProfileSetupWizardPage` (`/profile/setup`), `ProfileOverviewPage` (`/profile`), `ProfileEditPage` (`/profile/edit`); wired into `App.tsx`.
+  - Fixed `Button` prop mismatches (`isLoading` → `loading`, `variant="ghost"` → `variant="tertiary"`) and replaced provenance badge misuse on email verification pill with neutral status pill.
+  - Added `backend/tests/test_auth_profile.py` (5 security/isolation tests) and `frontend/src/tests/authProfile.test.tsx` (3 frontend tests).
+- **Files created:**
+  - `backend/app/core/{security.py,rate_limit.py,email.py,permissions.py}`
+  - `backend/alembic/versions/0002_profile_fields.py`
+  - `backend/app/modules/auth/{schemas.py,service.py,router.py}`
+  - `backend/app/modules/profile/{schemas.py,service.py,router.py}`
+  - `backend/tests/test_auth_profile.py`
+  - `frontend/src/services/{authApi.ts,profileApi.ts}`, `frontend/src/context/AuthContext.tsx`
+  - `frontend/src/components/{RequireAuth.tsx,ProfileFormSections.tsx}`
+  - `frontend/src/pages/{RegisterPage.tsx,LoginPage.tsx,ForgotPasswordPage.tsx,ResetPasswordPage.tsx,VerifyEmailPage.tsx,ProfileSetupWizardPage.tsx,ProfileOverviewPage.tsx,ProfileEditPage.tsx}`
+  - `frontend/src/tests/authProfile.test.tsx`
+- **Files modified:** `backend/app/core/config.py`, `backend/app/modules/profile/models.py`, `backend/app/main.py`, `frontend/src/services/apiClient.ts`, `frontend/src/App.tsx`, `GLOBALPATH_PROGRESS.md`
+- **Database changes:** Added migration `0002_profile_fields` (5 nullable/defaulted columns + 4 CHECK constraints on `student_profiles`). Verified via clean SQLite migration + offline PostgreSQL DDL.
+- **API changes:** Added `/api/v1/auth/*` (9 endpoints) and `/api/v1/profile/*` (7 endpoints).
+- **Tests executed:** Backend `ruff check`, `ruff format --check`, `alembic heads`, `pytest`, offline PG DDL for `0002_profile_fields`; Frontend `npm run typecheck`, `npm test`, `npm run build`.
+- **Test results:** Backend `pytest` **17/17 PASS**, `ruff` **0 errors**, **44 files formatted**, `alembic heads` **`0002_profile_fields (head)`**; Frontend `typecheck` **PASS**, `vitest` **16/16 PASS**, `tsc -b && vite build` **PASS** (19.99s).
+- **Remaining issues:** Production transactional SMTP/SES/Resend email adapter not yet wired (dev outbox adapter active in `development`/`test`); live PostgreSQL 16 verification still pending (`ENV-001`); manual browser click-through pending. Did **not** proceed to Phase 8.
 
 ### Session 008 — 25 Dec 2026 (User Phase 06 — Database Design and Implementation)
 
@@ -393,6 +424,8 @@
 | Backend `pytest` (`test_health.py`) | 24 Dec 2026 | PASS (5/5) | 1 Starlette `httpx` deprecation warning | Safe; monitor upstream |
 | Backend `alembic heads` | 24 Dec 2026 | PASS | None | N/A |
 | Live `uvicorn` HTTP probe (`/api/v1/health` + `/api/v1/ready` + CORS) | 24 Dec 2026 | PASS | Initial `/ready` timed out >4s without local Postgres | Added `connect_timeout=3`; now `/health` = `200` + CORS, `/ready` = `503` fast |
+| Backend `pytest` (`test_health.py` + `test_database.py` + `test_auth_profile.py`) | 25 Dec 2026 | PASS (17/17) | 1 pre-existing Starlette `httpx` deprecation warning | `scrypt` hashing, CSRF, email verify, reset/revoke, rate limit `429`, RBAC `403/200`, IDOR `404` |
+| Frontend `typecheck`, `vitest run`, `tsc -b && vite build` (Phase 07) | 25 Dec 2026 | PASS (16/16) | Initial `isLoading`/`variant="ghost"` & duplicate button query fixed | Rebuilt cleanly in 19.99s |
 | Backend `pytest` (`test_health.py` + `test_database.py`) | 25 Dec 2026 | PASS (12/12) | 1 pre-existing Starlette `httpx` deprecation warning | Clean SQLite migration round-trip (`upgrade → downgrade → upgrade`), 42 tables, CHECKs, cascades, isolation, idempotent honest seed |
 | Offline PostgreSQL DDL (`alembic upgrade head --sql` & `downgrade --sql`) | 25 Dec 2026 | PASS | Initial run caught double-prefixed CHECK names & `VARCHAR` for `Text` | Fixed via `op.f(...)` and `sa.Text` ordering; re-verified clean `TEXT`/`UUID`/`JSONB`/`NUMERIC`/`TIMESTAMPTZ` |
 | Backend `ruff check .` & `ruff format --check .` (32 files) | 25 Dec 2026 | PASS | None (1 auto-fixable import/format fixed) | Clean |

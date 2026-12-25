@@ -10,7 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.modules.auth.router import router as auth_router
 from app.modules.health.router import router as health_router
+from app.modules.profile.router import router as profile_router
 
 logger = logging.getLogger("globalpath.http")
 
@@ -61,9 +63,11 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
 
-    # Root liveness/readiness probes + versioned API health mirror
+    # Root liveness/readiness probes + versioned API routers
     app.include_router(health_router)
     app.include_router(health_router, prefix=settings.api_v1_prefix)
+    app.include_router(auth_router, prefix=settings.api_v1_prefix)
+    app.include_router(profile_router, prefix=settings.api_v1_prefix)
 
     return app
 

@@ -32,6 +32,16 @@ export class ApiError extends Error {
   }
 }
 
+let inMemoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
+export function getCsrfToken(): string | null {
+  return inMemoryCsrfToken;
+}
+
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   timeoutMs?: number;
@@ -41,6 +51,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const { body, timeoutMs = 10000, headers, ...rest } = options;
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  const method = (rest.method || 'GET').toUpperCase();
+  const needsCsrf = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
 
   const url = `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -53,6 +66,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       headers: {
         Accept: 'application/json',
         ...(!isFormData && body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(needsCsrf && inMemoryCsrfToken ? { 'X-CSRF-Token': inMemoryCsrfToken } : {}),
         ...headers,
       },
       body:
@@ -62,6 +76,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
             ? (body as FormData)
             : JSON.stringify(body),
     });
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
     const contentType = response.headers.get('content-type') || '';
     const data = contentType.includes('application/json') ? await response.json() : null;

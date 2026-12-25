@@ -1,16 +1,58 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { RequireAuth } from './components/RequireAuth';
 import { ToastProvider } from './components/ui';
+import { AuthProvider } from './context/AuthContext';
 import { DesignSystemPage } from './pages/DesignSystemPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { FoundationHomePage } from './pages/FoundationHomePage';
+import { LoginPage } from './pages/LoginPage';
 import { ModuleNotImplementedPage } from './pages/ModuleNotImplementedPage';
+import { ProfileEditPage } from './pages/ProfileEditPage';
+import { ProfileOverviewPage } from './pages/ProfileOverviewPage';
+import { ProfileSetupWizardPage } from './pages/ProfileSetupWizardPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/VerifyEmailPage';
 
 export function App() {
   return (
     <ToastProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<FoundationHomePage />} />
-          <Route path="/design-system" element={<DesignSystemPage />} />
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<FoundationHomePage />} />
+            <Route path="/design-system" element={<DesignSystemPage />} />
+
+            {/* Phase 07 — Authentication & Student Profile */}
+            <Route path="/sign-in" element={<LoginPage />} />
+            <Route path="/sign-up" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth>
+                  <ProfileOverviewPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/profile/setup"
+              element={
+                <RequireAuth>
+                  <ProfileSetupWizardPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/profile/edit"
+              element={
+                <RequireAuth>
+                  <ProfileEditPage />
+                </RequireAuth>
+              }
+            />
 
           {/* Transparent unbuilt-module routes — zero fake features or dead links */}
           <Route
@@ -124,45 +166,12 @@ export function App() {
             }
           />
           <Route
-            path="/profile"
-            element={
-              <ModuleNotImplementedPage
-                title="Profile & privacy"
-                plannedPhase="Phase 7"
-                description="Academic background, goals, budget preferences, and private-by-default settings."
-                layout="dashboard"
-              />
-            }
-          />
-          <Route
             path="/how-it-works"
             element={
               <ModuleNotImplementedPage
                 title="How it works"
                 plannedPhase="Phase 6"
                 description="Step-by-step overview of GlobalPath's free, source-cited planning workflow."
-                layout="public"
-              />
-            }
-          />
-          <Route
-            path="/sign-in"
-            element={
-              <ModuleNotImplementedPage
-                title="Sign in"
-                plannedPhase="Phase 7"
-                description="Secure authentication with email verification and cookie/CSRF protection."
-                layout="public"
-              />
-            }
-          />
-          <Route
-            path="/sign-up"
-            element={
-              <ModuleNotImplementedPage
-                title="Create free account"
-                plannedPhase="Phase 7"
-                description="Free student registration with age gate and skippable onboarding."
                 layout="public"
               />
             }
@@ -201,8 +210,9 @@ export function App() {
             }
           />
           <Route path="*" element={<FoundationHomePage />} />
-        </Routes>
-      </BrowserRouter>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </ToastProvider>
   );
 }

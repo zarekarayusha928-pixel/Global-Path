@@ -321,9 +321,9 @@ flowchart TB
   - App starts locally and renders health/status route.
   - No secrets or API keys committed to git.
   - Separation of UI, API, domain logic, and data models is established.
-- **Status:** `IN PROGRESS` *(Frontend React+Vite+Tailwind scaffold complete on 24 Dec 2026; backend FastAPI, SQLAlchemy, Alembic, PostgreSQL, and CI still NOT STARTED)*
+- **Status:** `IN REVIEW` *(Frontend React+Vite+TS+Tailwind & Backend FastAPI+SQLAlchemy+Alembic initialized, linted, tested, and health-checked live on 24 Dec 2026; local PostgreSQL server & CI workflow not yet running/configured)*
 - **Completion date:** —
-- **Notes:** First phase that writes application code. User's Phase 04 executed the frontend scaffold + design system (Phase 5) first.
+- **Notes:** First phase that writes application code. User Phase 04 executed the frontend scaffold + design system (Master Plan Phase 5); User Phase 05 initialized backend FastAPI, SQLAlchemy, Alembic, API client, ErrorBoundary, READMEs, and live health check.
 
 ---
 

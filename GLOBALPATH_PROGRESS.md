@@ -7,11 +7,11 @@
 
 ## 1. Current Project Status
 
-- **Current phase:** **Master Plan Phase 5 — Design System, Tokens & Reusable Component Library** (`IN REVIEW`, executed via User Phase 04 — UI/UX Design Implementation) & **Phase 4** (`IN PROGRESS` — frontend scaffolded; backend/DB/CI pending)
-- **Current task:** User review of the UI design system in browser (`/design-system`, responsive sizes) before next phase
-- **Overall progress:** **0 / 18 phases completed (0%)** *(Phases 1, 2, 3, and 5 are `IN REVIEW`; Phase 4 is `IN PROGRESS`)*
-- **Last updated date:** 24 Dec 2026
-- **Current development status:** `IN REVIEW` — React + Vite + TypeScript + Tailwind v4 frontend scaffold & complete design system built and passing typecheck/tests/build; no backend/DB code yet.
+- **Current phase:** **User Phase 06 — Database Design and Implementation** (`IN REVIEW`) — *(Master Plan Phase 4 DB schema/migrations foundation; Master Plan Phase 6 Public Website remains `NOT STARTED`)*
+- **Current task:** User installs/starts local PostgreSQL 16 (or Docker) to run `alembic upgrade head` + `python -m app.db.seed` live against PostgreSQL (`ENV-001`); awaiting sign-off before Phase 7
+- **Overall progress:** **0 / 18 phases completed (0%)** *(Phases 1–5 + User Phase 06 DB layer are `IN REVIEW` pending explicit user sign-off and live PostgreSQL run; counted strictly when `COMPLETED`)*
+- **Last updated date:** 25 Dec 2026
+- **Current development status:** `IN REVIEW` — 42 normalized PostgreSQL-targeted SQLAlchemy 2.x tables, Alembic migration `0001_initial_schema`, idempotent honest seed script, ERD & schema docs, and 12/12 passing backend tests. Live PostgreSQL/Docker is not installed locally yet (`ENV-001`).
 
 ---
 
@@ -22,7 +22,7 @@
 | 1 | Research and Problem Validation | `IN REVIEW` | 24 Dec 2026 | — | Self-audited; pending user sign-off | 6 research docs created; real interviews/survey still open (`R-01`) |
 | 2 | Product Requirements, Scope & MVP Definition | `IN REVIEW` | 24 Dec 2026 | — | Self-audited; pending user sign-off | 6 PRD docs created; 4 open decisions surfaced for user |
 | 3 | Technical Architecture, Data Model & Trust Framework | `IN REVIEW` | 24 Dec 2026 | — | Self-audited; pending user sign-off | 6 architecture docs + 7 Mermaid diagrams created; column-level ER/Alembic in Phase 4 |
-| 4 | Repository Setup, Infrastructure & Dev Environment | `IN PROGRESS` | 24 Dec 2026 | — | Partial | Frontend scaffolded (React/Vite/TS/Tailwind/Vitest); backend FastAPI/DB/CI not yet built |
+| 4 | Repository Setup, Infrastructure & Dev Environment | `IN REVIEW` | 24 Dec 2026 | — | Frontend & backend pass; Postgres & CI pending | User Phase 05 initialized FastAPI/SQLAlchemy/Alembic/API client/ErrorBoundary/READMEs; live `/health` `200`, `/ready` `503` (no local Postgres) |
 | 5 | Design System, Tokens & Reusable Component Library | `IN REVIEW` | 24 Dec 2026 | — | Automated checks passed; manual browser check pending | Executed as User Phase 04; tokens, UI library, layouts, `/design-system`, 10/10 tests & build pass |
 | 6 | Public Website & Marketing Pages | `NOT STARTED` | — | — | Not audited | Depends on Phase 5 |
 | 7 | Authentication, Authorization, Privacy Controls & Student Profile | `NOT STARTED` | — | — | Not audited | Depends on Phases 4, 5 |
@@ -41,6 +41,61 @@
 ---
 
 ## 3. Current Development Session
+
+### Session 008 — 25 Dec 2026 (User Phase 06 — Database Design and Implementation)
+
+- **Date:** 25 Dec 2026
+- **Phase:** User Phase 06 — GlobalPath Database Design and Implementation *(builds the relational PostgreSQL foundation underneath Master Plan Phases 4/7–15; does not start Master Plan Phase 6 Public Website or User Phase 07)*
+- **Objective:** Design and implement the normalized PostgreSQL schema covering all requested entities (users, RBAC, profiles, academics, countries/cities, universities, courses, intakes, scholarships/eligibility, exams/requirements, applications, documents, tasks, finance, visa, mentors, mentorship requests, conversations/messages, blocks/reports, notifications, data sources, verification history, admin audit logs), Alembic initial migration, safe idempotent seed data, tests, and DB documentation.
+- **Work performed:**
+  - Confirmed `docker`, `psql`, `pg_isready`, `postgres`, and `C:\Program Files\PostgreSQL` are still absent on this workstation (`ENV-001`).
+  - Wrote [ERD.md](./docs/database/ERD.md) (5 domain Mermaid ER diagrams) and [schema.md](./docs/database/schema.md) (normalization decisions, deferred tables, PK/FK/constraints/indexes/cascades, sensitive data handling, privacy isolation rules, and seed/migration commands).
+  - Updated `backend/app/core/database.py` with deterministic `NAMING_CONVENTION` and dialect-safe `connect_args`; added `backend/app/core/db_types.py` (`JSONType` → native PostgreSQL `JSONB` / SQLite `JSON`, timestamp & UUID mixins, default-private JSON constants).
+  - Created 42 normalized SQLAlchemy 2.x ORM tables across 10 modules (`auth`, `provenance`, `catalog`, `profile`, `finance`, `applications`, `documents`, `visa`, `community`, `notifications`) plus central registry `backend/app/db/models.py`.
+  - Created idempotent seed script `backend/app/db/seed.py` (5 roles, 7 permissions + mappings, 7 countries, 7 exam structures with `NULL` fees, 9 official URLs honestly seeded as `needs_review` with `reviewed_by_id=NULL`). Zero fabricated university/scholarship/fee facts.
+  - Created initial Alembic migration `backend/alembic/versions/0001_initial_schema.py` (42 tables + 1 deferred FK `fk_countries_portal_source_data_sources` using `batch_alter_table`).
+  - Caught and fixed two subtle generator issues during offline PostgreSQL DDL inspection: double-prefixed constraint names (fixed via `op.f(...)`) and `sa.Text` matching `sa.String` subclass check (fixed by checking `sa.Text` before `sa.String`).
+  - Added `path_separator = os` in `backend/alembic.ini` and `E501` ignore for `alembic/**` in `backend/pyproject.toml`.
+  - Created `backend/tests/test_database.py` exercising full clean migration round-trip (`upgrade head` → `downgrade base` → `upgrade head`), ORM parity (42 tables), PostgreSQL native DDL compilation (`UUID`, `JSONB`, `NUMERIC`, `TIMESTAMPTZ`, named CHECKs), idempotent honest seeding, non-decorative verified `DataSource` CHECK, `ExamRequirement` XOR CHECK, doc size cap (`10 MB`), FX pair CHECK, user isolation, cascade deletion vs. append-only audit retention (`SET NULL`).
+- **Files created:**
+  - `docs/database/ERD.md`, `docs/database/schema.md`
+  - `backend/app/core/db_types.py`, `backend/app/db/__init__.py`, `backend/app/db/models.py`, `backend/app/db/seed.py`
+  - `backend/app/modules/{auth,provenance,catalog,profile,finance,applications,documents,visa,community,notifications}/models.py`
+  - `backend/alembic/versions/0001_initial_schema.py`
+  - `backend/tests/test_database.py`
+- **Files modified:** `backend/app/core/database.py`, `backend/alembic/env.py`, `backend/alembic.ini`, `backend/pyproject.toml`, `GLOBALPATH_PROGRESS.md`
+- **Database changes:** Initial schema migration `0001_initial_schema` (42 tables) created and verified via offline PostgreSQL DDL + clean SQLite migration round-trip. Not yet applied to a live PostgreSQL server (`ENV-001`).
+- **API changes:** None (schema/models/migration only).
+- **Tests executed:** `pytest` (12 tests), `ruff check .`, `ruff format --check .`, `alembic heads`, offline PostgreSQL `alembic upgrade head --sql` & `alembic downgrade 0001_initial_schema:base --sql`.
+- **Test results:** `pytest` **12/12 PASS** (8.18s; 1 pre-existing Starlette `httpx` warning); `ruff check` **0 errors**; `ruff format --check` **32 files formatted**; `alembic heads` **`0001_initial_schema (head)`**; offline PostgreSQL upgrade & downgrade SQL **PASS** (clean `UUID`, `TEXT`, `JSONB`, `NUMERIC`, `TIMESTAMPTZ`, single-prefixed constraint names).
+- **Bugs discovered & fixed:** Fixed `char_length` → `length` for cross-dialect ASCII ISO checks; fixed double-prefixed constraint names in generated migration via `op.f(...)`; fixed `sa.Text` subclass check ordering in generator.
+- **Remaining issues:** Live PostgreSQL 16 (+ `pgvector`) execution (`alembic upgrade head` + `python -m app.db.seed` against real Postgres) still blocked by missing local PostgreSQL/Docker (`ENV-001`). Did **not** proceed to Phase 7.
+
+### Session 007 — 24 Dec 2026 (User Phase 05 — Project Initialization / Master Plan Phase 4 Completion)
+
+- **Date:** 24 Dec 2026
+- **Phase:** User Phase 05 — Project Initialization *(Master Plan Phase 4 — Repository Setup, Infrastructure & Dev Environment)*
+- **Objective:** Initialize the modular-monolith FastAPI + SQLAlchemy + Alembic + PostgreSQL backend, add frontend API client / ErrorBoundary / live health-check widget, add linting/formatting/tests/READMEs/dev script, and test live frontend-to-backend connectivity — zero fake business functionality.
+- **Work performed:**
+  - Verified Python `3.13.9` installed; confirmed `docker` and `psql` are **not** installed/on `PATH` on this machine.
+  - Created isolated Python virtual environment `backend/.venv` and installed `requirements-dev.txt` (`fastapi`, `uvicorn`, `pydantic-settings`, `sqlalchemy`, `alembic`, `psycopg[binary]`, `pytest`, `httpx`, `ruff`).
+  - Built modular backend core: typed `config.py`, SQLAlchemy `database.py` (with fast `connect_timeout=3` probe caught during live test!), JSON `logging.py` with secret/PII redaction, unified safe `errors.py`, `main.py` factory with CORS + request-ID + security headers, `modules/health/router.py` (`/health`, `/ready`, `/api/v1/health`, `/api/v1/ready`), and `alembic` setup.
+  - Added optional root `docker-compose.yml` (`pgvector/pgvector:pg16`), `scripts/dev-check.ps1`, `backend/README.md`, `frontend/README.md`, `backend/.env.example`.
+  - Added frontend `apiClient.ts`, `healthApi.ts`, `ErrorBoundary.tsx` (wired in `main.tsx`), real `SystemStatusCheck.tsx` widget on Home (replaced `verified` badge with neutral success badge for honesty), and `apiClient.test.ts`.
+  - Fixed minor `ruff` S105 false positive in tests and formatting in `logging.py`; caught and fixed slow `/ready` hang by adding `connect_timeout=3`.
+- **Files created:**
+  - `docker-compose.yml`, `scripts/dev-check.ps1`
+  - `backend/pyproject.toml`, `backend/requirements.txt`, `backend/requirements-dev.txt`, `backend/.env.example`, `backend/README.md`, `backend/alembic.ini`, `backend/alembic/env.py`, `backend/alembic/script.py.mako`, `backend/alembic/versions/.gitkeep`
+  - `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/core/*` (`config.py`, `database.py`, `errors.py`, `logging.py`), `backend/app/modules/*` (`health/router.py`, `README.md`), `backend/tests/test_health.py`
+  - `frontend/README.md`, `frontend/src/services/apiClient.ts`, `frontend/src/services/healthApi.ts`, `frontend/src/components/ErrorBoundary.tsx`, `frontend/src/components/SystemStatusCheck.tsx`, `frontend/src/tests/apiClient.test.ts`
+- **Files modified:** `frontend/src/main.tsx`, `frontend/src/pages/FoundationHomePage.tsx`, `GLOBALPATH_MASTER_PLAN.md`, `GLOBALPATH_PROGRESS.md`
+- **Database changes:** SQLAlchemy & Alembic configured; zero tables/migrations generated yet (no domain models in Phase 05).
+- **API changes:** Added `GET /health`, `GET /api/v1/health`, `GET /ready`, `GET /api/v1/ready`.
+- **Tests executed:** Backend `ruff check .`, `ruff format --check .`, `pytest`, `alembic heads`, live `uvicorn` HTTP + CORS probe (`/api/v1/health` & `/api/v1/ready`); Frontend `npm run typecheck`, `npm test`, `npm run build`.
+- **Test results:** Backend `ruff` **0 errors**, `ruff format` **15 files formatted**, `pytest` **5/5 PASS**, `alembic heads` exit `0`, live `/api/v1/health` **`200`** with `Access-Control-Allow-Origin: http://localhost:5173`, live `/api/v1/ready` **`503`** (`database: unavailable` — honest fail-fast when Postgres offline); Frontend `typecheck` **PASS**, `vitest` **13/13 PASS**, `vite build` **PASS** (8.45s).
+- **Bugs discovered:** `/api/v1/ready` hung past 4s when PostgreSQL wasn't running locally; initial `ruff` flagged S105 on test assertion literal & 1-line formatting in `logging.py`.
+- **Bugs fixed:** Added `connect_args={"connect_timeout": 3}` in `database.py`; scoped `S105`/`S106` ignore to `tests/**`; formatted `logging.py`.
+- **Remaining issues:** PostgreSQL/Docker is not installed locally (required before running Alembic migrations in upcoming DB/Auth phase); CI workflow file (`.github/workflows/ci.yml`) not yet added; `SEC-001` frontend `npm audit` triage still pending online; manual browser click-through of Frontend ↔ Backend button pending.
 
 ### Session 006 — 24 Dec 2026 (User Phase 04 — UI/UX Design Implementation / Master Plan Phases 4[FE]+5)
 
@@ -224,6 +279,9 @@
   - `07_CONTENT_AND_MICROCOPY.md`
   - `08_DESIGN_QA_CHECKLIST.md`
   - `09_AI_CODING_AGENT_INSTRUCTIONS.md`
+- **Backend Initialization (User Phase 05 / Master Plan Phase 4 — `IN REVIEW`):**
+  - `backend/` Python 3.13 venv, FastAPI modular monolith (`app/core/*`, `app/modules/health/router.py`), SQLAlchemy 2.x, Alembic config, `docker-compose.yml`, `scripts/dev-check.ps1`, `backend/README.md`, `frontend/README.md`
+  - `ruff check` & `format` clean, `pytest` **5/5 PASS**, live `/api/v1/health` **`200`** + CORS verified, `/api/v1/ready` **`503`** fast-fail verified
 - **Frontend Scaffold & Design System (User Phase 04 / Master Plan Phase 4[FE] + Phase 5 — `IN REVIEW`):**
   - `frontend/` React 19 + Vite 6 + TypeScript 5 + Tailwind CSS v4 + Lucide + self-hosted Inter
   - Design tokens (`tokens.css`, `globals.css`), 30+ reusable UI/layout/domain components, `/design-system` showcase, transparent unbuilt-module route stubs
@@ -292,6 +350,7 @@
 | DOC-005 | AI RAG architecture, citation verifier, fallback, and eval plan documented in Phase 3 | Low (Phase 16 implementation) | AI Assistant | In Review | `docs/architecture/ai_rag_architecture.md` created |
 | DOC-006 | Deployment architecture, CI/CD baseline, and backup/recovery strategy documented; vendor selection & live restore drill in Phase 18 | Low (Phase 4/18) | QA / DevOps | In Review | `docs/architecture/deployment_architecture.md` created |
 | DOC-007 | Proposed color tokens audited mathematically: `teal-600` (`#168C83`) is `4.11:1` (UI/large only) and `warning` (`#A96716`) is `4.53:1` (borderline). Companion text tokens `teal-700` (`6.34:1`) and `warning-text` (`6.32:1`) added in `tokens.css` | Low | Design System | Resolved (Code) / Manual Check Pending | Documented in `docs/design/component_documentation.md` |
+| ENV-001 | Neither `docker` nor `psql` is installed/on `PATH` on this machine, so PostgreSQL cannot run locally yet for Alembic migrations | Medium (blocks live DB work) | Environment / DB | Open | Install PostgreSQL 16 (with `pgvector`) locally or Docker Desktop and run `docker compose up -d` |
 | SEC-001 | `npm install` reported 5 audit notices (1 moderate, 2 high, 2 critical); offline sandbox blocked `npm audit --omit=dev` triage | Medium | Frontend dependencies | Open | Run `npm audit` online before production build to verify dev-only vs. runtime and patch cleanly |
 | DOC-008 | Vite SPA SEO strategy defined (P0 dynamic meta + sitemap; P1 optional build-time prerendering for public pages) | Low (design resolved) | Frontend / Architecture | In Review | Documented in `frontend_architecture.md` |
 
@@ -330,16 +389,23 @@
 | `npm run typecheck` (`tsc --noEmit`) | 24 Dec 2026 | PASS | None | N/A |
 | `npm test` (`vitest run` — `designSystem.test.tsx`) | 24 Dec 2026 | PASS (10/10) | None | N/A |
 | `npm run build` (`tsc -b && vite build`) | 24 Dec 2026 | PASS | Initial `TS2307` on CSS side-effect imports | Added `src/vite-env.d.ts`; rebuilt cleanly in 12.55s |
-| `npm audit --omit=dev` | 24 Dec 2026 | ERROR (offline) | Sandbox blocked `registry.npmjs.org` | Logged as `SEC-001`; run online |
+| Backend `ruff check .` & `ruff format --check .` | 24 Dec 2026 | PASS | Initial S105 in test + 1 line format | Updated `pyproject.toml` test ignores & formatted `logging.py` |
+| Backend `pytest` (`test_health.py`) | 24 Dec 2026 | PASS (5/5) | 1 Starlette `httpx` deprecation warning | Safe; monitor upstream |
+| Backend `alembic heads` | 24 Dec 2026 | PASS | None | N/A |
+| Live `uvicorn` HTTP probe (`/api/v1/health` + `/api/v1/ready` + CORS) | 24 Dec 2026 | PASS | Initial `/ready` timed out >4s without local Postgres | Added `connect_timeout=3`; now `/health` = `200` + CORS, `/ready` = `503` fast |
+| Backend `pytest` (`test_health.py` + `test_database.py`) | 25 Dec 2026 | PASS (12/12) | 1 pre-existing Starlette `httpx` deprecation warning | Clean SQLite migration round-trip (`upgrade → downgrade → upgrade`), 42 tables, CHECKs, cascades, isolation, idempotent honest seed |
+| Offline PostgreSQL DDL (`alembic upgrade head --sql` & `downgrade --sql`) | 25 Dec 2026 | PASS | Initial run caught double-prefixed CHECK names & `VARCHAR` for `Text` | Fixed via `op.f(...)` and `sa.Text` ordering; re-verified clean `TEXT`/`UUID`/`JSONB`/`NUMERIC`/`TIMESTAMPTZ` |
+| Backend `ruff check .` & `ruff format --check .` (32 files) | 25 Dec 2026 | PASS | None (1 auto-fixable import/format fixed) | Clean |
+| Frontend `npm run typecheck`, `vitest run`, `npm run build` (post Phase 05 updates) | 24 Dec 2026 | PASS (13/13) | None | Built cleanly in 8.45s |
 
 ---
 
 ## 9. Next Steps
 
-1. Run `cd frontend && npm run dev` locally to visually inspect `/` and `/design-system` at **desktop (`1440 px`)**, **tablet (`768 px`)**, and **mobile (`375 px`)** (plus keyboard Tab/Escape & `200%` zoom).
-2. Run `cd frontend && npm audit` online to review the 5 reported notices (`SEC-001`).
-3. Confirm sign-off on Phases 1–3 & Phase 04 UI Design System, and instruct explicitly when to build the next phase (e.g., **Backend FastAPI + PostgreSQL + Alembic setup / Auth & Profile** or **Public Website**).
-4. Do **not** proceed to the next phase automatically.
+1. Install **PostgreSQL 16 (+ `pgvector`)** or **Docker Desktop** locally so `alembic` migrations and `/api/v1/ready` can connect to a real database (`ENV-001`).
+2. Start backend + frontend locally (commands in `backend/README.md` and `frontend/README.md`) and click **"Test API connection"** on `http://localhost:5173/` to confirm live browser ↔ FastAPI connectivity.
+3. Run `cd frontend && npm audit` online to triage `SEC-001`.
+4. Confirm sign-off on Phases 1–5 and instruct explicitly before starting **Phase 6** (Database Schema / Auth / Public Website). Do **not** start Phase 6 automatically.
 
 ---
 

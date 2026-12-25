@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, FileCheck2, Palette, ShieldCheck } from 'lucide-react';
 import { ContentContainer, PublicLayout } from '../components/layout';
 import { Button, Card, CardBody, InlineAlert, StatusBadge } from '../components/ui';
+import { SystemStatusCheck } from '../components/SystemStatusCheck';
 
 /**
  * Honest UI Foundation landing page (Phase 04 Design System only).
@@ -79,6 +80,8 @@ export function FoundationHomePage() {
               </p>
             </Card>
           </div>
+
+          <SystemStatusCheck />
 
           <Card>
             <CardBody className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

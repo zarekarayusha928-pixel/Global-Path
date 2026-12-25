@@ -19,23 +19,23 @@ export function Footer() {
             <p className="font-semibold text-brand-900">Platform</p>
             <ul className="space-y-2 text-ink-secondary">
               <li>
-                <Link to="/universities" className="hover:text-brand-700 hover:underline">
-                  Explore universities
-                </Link>
-              </li>
-              <li>
-                <Link to="/scholarships" className="hover:text-brand-700 hover:underline">
-                  Scholarships
-                </Link>
-              </li>
-              <li>
-                <Link to="/exams" className="hover:text-brand-700 hover:underline">
-                  Exam guide
+                <Link to="/about" className="hover:text-brand-700 hover:underline">
+                  About GlobalPath
                 </Link>
               </li>
               <li>
                 <Link to="/how-it-works" className="hover:text-brand-700 hover:underline">
                   How it works
+                </Link>
+              </li>
+              <li>
+                <Link to="/features" className="hover:text-brand-700 hover:underline">
+                  Features & roadmap
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-brand-700 hover:underline">
+                  Contact & feedback
                 </Link>
               </li>
               <li>

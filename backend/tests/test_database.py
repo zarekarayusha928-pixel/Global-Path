@@ -107,7 +107,7 @@ def test_migration_matches_orm_tables(migrated_sqlite_engine) -> None:
     db_tables = set(inspector.get_table_names()) - {"alembic_version"}
     orm_tables = set(Base.metadata.tables.keys())
     assert db_tables == orm_tables
-    assert len(orm_tables) == 42
+    assert len(orm_tables) == 43
 
 
 def test_postgresql_ddl_compiles_native_types() -> None:

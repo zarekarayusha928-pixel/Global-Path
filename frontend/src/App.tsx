@@ -2,9 +2,14 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './components/RequireAuth';
 import { ToastProvider } from './components/ui';
 import { AuthProvider } from './context/AuthContext';
+import { AboutPage } from './pages/AboutPage';
+import { ContactPage } from './pages/ContactPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
+import { FeaturesPage } from './pages/FeaturesPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { FoundationHomePage } from './pages/FoundationHomePage';
+import { HomePage } from './pages/HomePage';
+import { HowItWorksPage } from './pages/HowItWorksPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModuleNotImplementedPage } from './pages/ModuleNotImplementedPage';
 import { ProfileEditPage } from './pages/ProfileEditPage';
@@ -20,7 +25,11 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<FoundationHomePage />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/how-it-works" element={<HowItWorksPage />} />
+            <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/contact" element={<ContactPage />} />
             <Route path="/design-system" element={<DesignSystemPage />} />
 
             {/* Phase 07 — Authentication & Student Profile */}
@@ -54,18 +63,15 @@ export function App() {
               }
             />
 
-          {/* Transparent unbuilt-module routes — zero fake features or dead links */}
-          <Route
-            path="/dashboard"
-            element={
-              <ModuleNotImplementedPage
-                title="Student dashboard"
-                plannedPhase="Phase 7+ (Auth & Profile)"
-                description="Overview answering where you are in the process and what to do next."
-                layout="dashboard"
-              />
-            }
-          />
+            {/* Phase 08 — Authenticated Student Dashboard */}
+            <Route
+              path="/dashboard"
+              element={
+                <RequireAuth>
+                  <DashboardPage />
+                </RequireAuth>
+              }
+            />
           <Route
             path="/universities"
             element={
@@ -166,17 +172,6 @@ export function App() {
             }
           />
           <Route
-            path="/how-it-works"
-            element={
-              <ModuleNotImplementedPage
-                title="How it works"
-                plannedPhase="Phase 6"
-                description="Step-by-step overview of GlobalPath's free, source-cited planning workflow."
-                layout="public"
-              />
-            }
-          />
-          <Route
             path="/privacy"
             element={
               <ModuleNotImplementedPage
@@ -209,7 +204,7 @@ export function App() {
               />
             }
           />
-          <Route path="*" element={<FoundationHomePage />} />
+          <Route path="*" element={<HomePage />} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>

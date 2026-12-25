@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.modules.auth.router import router as auth_router
+from app.modules.dashboard.router import dashboard_router, feedback_router
 from app.modules.health.router import router as health_router
 from app.modules.profile.router import router as profile_router
 
@@ -68,6 +69,8 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix=settings.api_v1_prefix)
     app.include_router(auth_router, prefix=settings.api_v1_prefix)
     app.include_router(profile_router, prefix=settings.api_v1_prefix)
+    app.include_router(dashboard_router, prefix=settings.api_v1_prefix)
+    app.include_router(feedback_router, prefix=settings.api_v1_prefix)
 
     return app
 

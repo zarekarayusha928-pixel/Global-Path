@@ -7,11 +7,11 @@
 
 ## 1. Current Project Status
 
-- **Current phase:** **User Phase 07 — Authentication and Student Profile Module** (`IN REVIEW`) — *(Master Plan Phase 7 Auth, Authorization, Privacy Controls & Student Profile)*
-- **Current task:** User installs/starts local PostgreSQL 16 (or Docker) to run migrations + seed + live auth/profile browser verification (`ENV-001`); awaiting sign-off before Phase 8
-- **Overall progress:** **0 / 18 phases completed (0%)** *(Master Plan Phases 1–5 & 7 + User Phase 06 DB layer are `IN REVIEW` pending explicit user sign-off, live PostgreSQL run, and manual browser check; counted strictly when `COMPLETED`)*
-- **Last updated date:** 25 Dec 2026
-- **Current development status:** `IN REVIEW` — Full cookie+CSRF auth system, memory-hard `scrypt` hashing, email verification, password reset, rate limiting, RBAC, private-by-default student profile + academic records, 8 React auth/profile pages, `0002_profile_fields` migration, backend 17/17 & frontend 16/16 tests + production build all pass.
+- **Current phase:** **User Phase 08 — Public Website and Student Dashboard** (`IN REVIEW`) — *(Master Plan Phase 6 Public Website & Student Dashboard shell)*
+- **Current task:** User installs/starts local PostgreSQL 16 (or Docker) to run migrations + seed + live end-to-end browser verification (`ENV-001`); awaiting sign-off before Phase 9
+- **Overall progress:** **0 / 18 phases completed (0%)** *(Master Plan Phases 1–7 + User Phases 06–08 DB/Auth/Website/Dashboard are `IN REVIEW` pending explicit user sign-off, live PostgreSQL run, and manual browser check; counted strictly when `COMPLETED`)*
+- **Last updated date:** 26 Dec 2026
+- **Current development status:** `IN REVIEW` — Complete public website (`Home`, `About`, `How It Works`, `Features`, `Contact & Feedback`), backend `/api/v1/dashboard/summary` & `/api/v1/feedback` (`0003_feedback_messages`), reusable dashboard widgets, auth-aware nav, backend 20/20 & frontend 19/19 tests + build all pass.
 
 ---
 
@@ -24,7 +24,7 @@
 | 3 | Technical Architecture, Data Model & Trust Framework | `IN REVIEW` | 24 Dec 2026 | — | Self-audited; pending user sign-off | 6 architecture docs + 7 Mermaid diagrams created; column-level ER/Alembic in Phase 4 |
 | 4 | Repository Setup, Infrastructure & Dev Environment | `IN REVIEW` | 24 Dec 2026 | — | Frontend & backend pass; Postgres & CI pending | User Phase 05 initialized FastAPI/SQLAlchemy/Alembic/API client/ErrorBoundary/READMEs; live `/health` `200`, `/ready` `503` (no local Postgres) |
 | 5 | Design System, Tokens & Reusable Component Library | `IN REVIEW` | 24 Dec 2026 | — | Automated checks passed; manual browser check pending | Executed as User Phase 04; tokens, UI library, layouts, `/design-system`, 10/10 tests & build pass |
-| 6 | Public Website & Marketing Pages | `NOT STARTED` | — | — | Not audited | Depends on Phase 5 |
+| 6 | Public Website & Marketing Pages | `IN REVIEW` | 26 Dec 2026 | — | Automated tests & build passed; manual browser check pending | User Phase 08 built Home, About, How It Works, Features, Contact & Feedback (DB-backed) |
 | 7 | Authentication, Authorization, Privacy Controls & Student Profile | `IN REVIEW` | 25 Dec 2026 | — | Automated security & UI tests passed; live Postgres & browser check pending | Full auth/profile APIs, `0002_profile_fields`, 8 React pages, 17/17 BE + 16/16 FE tests pass |
 | 8 | Data Source Registry, Ingestion Pipeline & Admin Content Foundation | `NOT STARTED` | — | — | Not audited | Depends on Phases 3, 7 |
 | 9 | University & Course Discovery Module | `NOT STARTED` | — | — | Not audited | Depends on Phases 5, 8 |
@@ -41,6 +41,34 @@
 ---
 
 ## 3. Current Development Session
+
+### Session 010 — 26 Dec 2026 (User Phase 08 — Public Website and Student Dashboard)
+
+- **Date:** 26 Dec 2026
+- **Phase:** User Phase 08 / Master Plan Phase 6 — Public Website & Authenticated Student Dashboard
+- **Objective:** Build the calm, honest public website (`Home`, `About`, `How It Works`, `Features`, `Contact & Feedback`) and the authenticated Student Dashboard powered strictly by real backend APIs and reusable widgets, with meaningful empty states and zero fabricated user progress or statistics — without starting Phase 9.
+- **Work performed:**
+  - Added backend `dashboard` module (`models.py`, `schemas.py`, `service.py`, `router.py`) exposing `GET /api/v1/dashboard/summary` (strictly owner-scoped: real profile completion, saved universities/scholarships counts, upcoming deadlines, application progress, pending document tasks, financial plan/budget summary, rule-driven recommended next steps) and rate-limited `POST /api/v1/feedback`.
+  - Added Alembic migration `0003_feedback_messages.py` (43 total ORM tables) and registered `FeedbackMessage` in `app/db/models.py`; wired routers into `app/main.py`.
+  - Built 5 public React pages: `HomePage` (`/`), `AboutPage` (`/about`), `HowItWorksPage` (`/how-it-works`), `FeaturesPage` (`/features` with honest `Live now` vs. `Planned` labels), and `ContactPage` (`/contact`).
+  - Built reusable dashboard widgets (`frontend/src/components/dashboard/DashboardWidgets.tsx`) and `DashboardPage` (`/dashboard`) with loading skeletons, recoverable error retry, and honest empty states for new students.
+  - Updated `PublicHeader` (auth-aware right-hand buttons + clean nav), `Footer`, and `App.tsx`.
+  - Added `backend/tests/test_dashboard_feedback.py` and `frontend/src/tests/homeDashboard.test.tsx`; updated `test_database.py` (43 tables) and wrapped `AuthProvider` in `designSystem.test.tsx`.
+  - Increased Vitest `testTimeout` to `15000` in `vite.config.ts` to avoid parallel `jsdom` timeouts on Windows.
+- **Files created:**
+  - `backend/app/modules/dashboard/{models.py,schemas.py,service.py,router.py}`
+  - `backend/alembic/versions/0003_feedback_messages.py`
+  - `backend/tests/test_dashboard_feedback.py`
+  - `frontend/src/services/dashboardApi.ts`
+  - `frontend/src/components/dashboard/DashboardWidgets.tsx`
+  - `frontend/src/pages/{HomePage.tsx,AboutPage.tsx,HowItWorksPage.tsx,FeaturesPage.tsx,ContactPage.tsx,DashboardPage.tsx}`
+  - `frontend/src/tests/homeDashboard.test.tsx`
+- **Files modified:** `backend/app/db/models.py`, `backend/app/main.py`, `backend/tests/test_database.py`, `frontend/src/components/layout/{PublicHeader.tsx,Footer.tsx}`, `frontend/src/App.tsx`, `frontend/src/tests/designSystem.test.tsx`, `frontend/vite.config.ts`, `GLOBALPATH_PROGRESS.md`
+- **Database changes:** Added `feedback_messages` table via migration `0003_feedback_messages` (43 total ORM tables).
+- **API changes:** Added `GET /api/v1/dashboard/summary` and `POST /api/v1/feedback`.
+- **Tests executed:** Backend `ruff check`, `ruff format --check`, `alembic heads`, `pytest`; Frontend `npm run typecheck`, `npm test`, `npm run build`.
+- **Test results:** Backend `pytest` **20/20 PASS**, `ruff` **0 errors**, **50 files formatted**, `alembic heads` **`0003_feedback_messages (head)`**; Frontend `typecheck` **PASS**, `vitest` **19/19 PASS**, `tsc -b && vite build` **PASS** (14.59s).
+- **Remaining issues:** Live PostgreSQL 16 verification still open (`ENV-001`); manual browser check on `375px / 768px / 1440px` pending. Did **not** proceed to Phase 9.
 
 ### Session 009 — 25 Dec 2026 (User Phase 07 — Authentication and Student Profile Module)
 
@@ -424,6 +452,8 @@
 | Backend `pytest` (`test_health.py`) | 24 Dec 2026 | PASS (5/5) | 1 Starlette `httpx` deprecation warning | Safe; monitor upstream |
 | Backend `alembic heads` | 24 Dec 2026 | PASS | None | N/A |
 | Live `uvicorn` HTTP probe (`/api/v1/health` + `/api/v1/ready` + CORS) | 24 Dec 2026 | PASS | Initial `/ready` timed out >4s without local Postgres | Added `connect_timeout=3`; now `/health` = `200` + CORS, `/ready` = `503` fast |
+| Backend `pytest` (all 4 suites — Phase 08) | 26 Dec 2026 | PASS (20/20) | 1 pre-existing Starlette `httpx` deprecation warning | Dashboard real aggregation, empty state, isolation, feedback persistence & `429` |
+| Frontend `typecheck`, `vitest run`, `tsc -b && vite build` (Phase 08) | 26 Dec 2026 | PASS (19/19) | Initial 5s `jsdom` timeouts fixed via `testTimeout: 15000` | Built cleanly in 14.59s |
 | Backend `pytest` (`test_health.py` + `test_database.py` + `test_auth_profile.py`) | 25 Dec 2026 | PASS (17/17) | 1 pre-existing Starlette `httpx` deprecation warning | `scrypt` hashing, CSRF, email verify, reset/revoke, rate limit `429`, RBAC `403/200`, IDOR `404` |
 | Frontend `typecheck`, `vitest run`, `tsc -b && vite build` (Phase 07) | 25 Dec 2026 | PASS (16/16) | Initial `isLoading`/`variant="ghost"` & duplicate button query fixed | Rebuilt cleanly in 19.99s |
 | Backend `pytest` (`test_health.py` + `test_database.py`) | 25 Dec 2026 | PASS (12/12) | 1 pre-existing Starlette `httpx` deprecation warning | Clean SQLite migration round-trip (`upgrade → downgrade → upgrade`), 42 tables, CHECKs, cascades, isolation, idempotent honest seed |

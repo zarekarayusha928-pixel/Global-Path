@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { AuthProvider } from '../context/AuthContext';
 import {
   Button,
   Checklist,
@@ -91,9 +92,11 @@ describe('UI primitives', () => {
   it('opens and closes PublicHeader mobile navigation drawer', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter>
-        <PublicHeader />
-      </MemoryRouter>,
+      <AuthProvider>
+        <MemoryRouter>
+          <PublicHeader />
+        </MemoryRouter>
+      </AuthProvider>,
     );
     await user.click(screen.getByRole('button', { name: 'Open navigation menu' }));
     expect(screen.getByRole('dialog', { name: 'Navigation' })).toBeInTheDocument();
@@ -107,9 +110,11 @@ describe('DesignSystemPage', () => {
     const user = userEvent.setup();
     render(
       <ToastProvider>
-        <MemoryRouter>
-          <DesignSystemPage />
-        </MemoryRouter>
+        <AuthProvider>
+          <MemoryRouter>
+            <DesignSystemPage />
+          </MemoryRouter>
+        </AuthProvider>
       </ToastProvider>,
     );
     expect(screen.getByRole('heading', { name: 'Design system showcase' })).toBeInTheDocument();

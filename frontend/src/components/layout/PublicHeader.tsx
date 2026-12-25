@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Compass, Menu } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils/format';
 import { Drawer } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { ContentContainer } from './ContentContainer';
 
 const PUBLIC_NAV_ITEMS = [
-  { label: 'Explore universities', to: '/universities' },
-  { label: 'Scholarships', to: '/scholarships' },
-  { label: 'Exams', to: '/exams' },
   { label: 'How it works', to: '/how-it-works' },
-  { label: 'Student community', to: '/community' },
+  { label: 'Features', to: '/features' },
+  { label: 'About', to: '/about' },
+  { label: 'Contact', to: '/contact' },
 ];
 
 export function BrandMark() {
@@ -30,6 +30,7 @@ export function BrandMark() {
 
 export function PublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user } = useAuth();
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface">
@@ -56,16 +57,33 @@ export function PublicHeader() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <Link to="/sign-in">
-            <Button variant="tertiary" size="sm">
-              Sign in
-            </Button>
-          </Link>
-          <Link to="/sign-up">
-            <Button variant="primary" size="sm">
-              Create free account
-            </Button>
-          </Link>
+          {user ? (
+            <>
+              <Link to="/profile">
+                <Button variant="tertiary" size="sm">
+                  My profile
+                </Button>
+              </Link>
+              <Link to="/dashboard">
+                <Button variant="primary" size="sm">
+                  Dashboard
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/sign-in">
+                <Button variant="tertiary" size="sm">
+                  Sign in
+                </Button>
+              </Link>
+              <Link to="/sign-up">
+                <Button variant="primary" size="sm">
+                  Create free account
+                </Button>
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -122,16 +140,33 @@ export function PublicHeader() {
             Design system showcase
           </NavLink>
           <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
-            <Link to="/sign-in" onClick={() => setMenuOpen(false)}>
-              <Button variant="secondary" fullWidth>
-                Sign in
-              </Button>
-            </Link>
-            <Link to="/sign-up" onClick={() => setMenuOpen(false)}>
-              <Button variant="primary" fullWidth>
-                Create free account
-              </Button>
-            </Link>
+            {user ? (
+              <>
+                <Link to="/profile" onClick={() => setMenuOpen(false)}>
+                  <Button variant="secondary" fullWidth>
+                    My profile
+                  </Button>
+                </Link>
+                <Link to="/dashboard" onClick={() => setMenuOpen(false)}>
+                  <Button variant="primary" fullWidth>
+                    Dashboard
+                  </Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/sign-in" onClick={() => setMenuOpen(false)}>
+                  <Button variant="secondary" fullWidth>
+                    Sign in
+                  </Button>
+                </Link>
+                <Link to="/sign-up" onClick={() => setMenuOpen(false)}>
+                  <Button variant="primary" fullWidth>
+                    Create free account
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </nav>
       </Drawer>

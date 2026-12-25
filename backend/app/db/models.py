@@ -31,6 +31,7 @@ from app.modules.community.models import (
     Message,
     UserBlock,
 )
+from app.modules.dashboard.models import FeedbackMessage
 from app.modules.documents.models import ApplicationDocument, Document
 from app.modules.finance.models import FinancialPlan, FinancialPlanItem, FxRate, ProofOfFundsRule
 from app.modules.notifications.models import Notification
@@ -91,4 +92,5 @@ __all__ = [
     "UserBlock",
     "ContentReport",
     "Notification",
+    "FeedbackMessage",
 ]
